@@ -1,0 +1,10 @@
+[tool.poetry]
+name = "python-mcp-server"
+version = "0.2.0"
+description = "Minimal educational MCP server (stdio + websocket) with streaming & validation"
+authors = ["You <you@example.com>"]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+websockets = "^11.0.0"
+jsonschema = "^4.0.0"
