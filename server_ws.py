@@ -1,70 +1,90 @@
+"""
+server_ws.py
 
+WebSocket MCP server for financial AI tools.
+- Supports JSON-RPC 2.0
+- Streams notifications (progress updates from tools)
+- Registers all financial tools via tools_registry
+- Handles multiple concurrent agent connections
 """
-MCP WebSocket server updated to support notifications.
-Requires `websockets` package.
-"""
+
 import asyncio
+import websockets
 import json
 import logging
-from MCP.mcp_core import MCPServer, make_jsonrpc_notification
-import MCP.tools as tools
+
+from mcp_core import MCPServer, make_jsonrpc_notification
+from tools import register_finance_tools
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("mcp.ws")
+logger = logging.getLogger("server_ws")
 
-try:
-    import websockets
-except Exception as e:
-    raise RuntimeError("websockets required, install with: pip install websockets") from e
+# Server configuration
+HOST = "localhost"
+PORT = 8765
 
 
-async def run_ws(host="127.0.0.1", port=8765):
-    sm = MCPServer(name="python-mcp-ws", version="0.2")
+# -------------------------------------------------------------------------
+# WebSocket handler
+# -------------------------------------------------------------------------
+async def handle_ws(websocket, path, server: MCPServer):
+    """
+    Handle a single WebSocket connection.
+    Receive JSON-RPC messages, dispatch to MCPServer, and send back responses.
+    """
 
-    # register tools
-    sm.register_tool("echo", "Repeat the text", {"type": "object", "properties": {"text": {"type": "string"}}}, tools.echo_tool)
-    sm.register_tool("list_files", "List directory contents", {"type": "object", "properties": {"path": {"type": "string"}, "max": {"type": "integer"}}}, tools.list_files_tool)
-    sm.register_tool("search_in_files", "Search for a string inside files", {"type": "object", "properties": {"path": {"type": "string"}, "query": {"type": "string"}}}, tools.search_in_files_tool)
-    sm.register_tool("long_running", "Long running demo that emits progress (streaming)", {"type": "object", "properties": {"count_to": {"type": "integer"}, "delay": {"type": "number"}}}, tools.long_running_tool)
-
-    async def handler(ws, path):
-        logger.info("Client connected")
-        # notifier uses ws.send wrapped in json
-        async def ws_notifier(payload: dict):
-            if isinstance(payload, dict) and "jsonrpc" in payload and "method" in payload:
-                await ws.send(json.dumps(payload))
-            else:
-                await ws.send(json.dumps(make_jsonrpc_notification("tool.progress", payload)))
-
-        sm.set_notifier(ws_notifier)
-
+    async def notifier(message: dict):
+        """Send MCP notifications to the connected agent."""
         try:
-            async for message in ws:
-                try:
-                    request = json.loads(message)
-                except json.JSONDecodeError:
-                    resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}
-                    await ws.send(json.dumps(resp))
-                    continue
+            await websocket.send(json.dumps(message))
+        except Exception as e:
+            logger.exception(f"Notifier failed: {e}")
 
-                response = await sm.handle_request(request)
-                await ws.send(json.dumps(response))
+    server.set_notifier(notifier)
 
-                if not sm.running:
-                    logger.info("Server requested shutdown via MCP; closing connection.")
-                    await ws.close()
-                    break
-        except websockets.exceptions.ConnectionClosed:
-            logger.info("Connection closed by client")
-        except Exception:
-            logger.exception("Error in ws handler")
+    logger.info(f"New connection: {websocket.remote_address}")
 
-    logger.info("Starting MCP WebSocket server on %s:%s", host, port)
-    async with websockets.serve(handler, host, port):
-        while sm.running:
-            await asyncio.sleep(0.5)
-    logger.info("WebSocket server stopped")
+    try:
+        async for message in websocket:
+            try:
+                request = json.loads(message)
+            except json.JSONDecodeError:
+                error_msg = make_jsonrpc_notification("error", {"message": "Invalid JSON"})
+                await websocket.send(json.dumps(error_msg))
+                continue
+
+            response = await server.handle_request(request)
+            await websocket.send(json.dumps(response))
+
+            # if shutdown requested, break loop
+            if not server.running:
+                logger.info("Server shutdown requested.")
+                break
+
+    except websockets.ConnectionClosed:
+        logger.info(f"Connection closed: {websocket.remote_address}")
+    except Exception as e:
+        logger.exception(f"WebSocket handler error: {e}")
+
+
+# -------------------------------------------------------------------------
+# Main entry point
+# -------------------------------------------------------------------------
+async def main():
+    """
+    Start the MCP WebSocket server and register tools.
+    """
+    server = MCPServer(name="finance-mcp-server", version="0.3")
+    register_finance_tools(server)
+
+    logger.info(f"Starting WebSocket MCP server on ws://{HOST}:{PORT}")
+    async with websockets.serve(lambda ws, path: handle_ws(ws, path, server), HOST, PORT):
+        await asyncio.Future()  # run forever
 
 
 if __name__ == "__main__":
-    asyncio.run(run_ws())
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        logger.info("Server stopped manually.")
+

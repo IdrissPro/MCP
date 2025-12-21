@@ -12,6 +12,7 @@ MCP core server primitives v2:
 import asyncio
 import json
 import logging
+import inspect
 from typing import Any, Callable, Dict, Optional
 from jsonschema import validate as jsonschema_validate, ValidationError
 
@@ -88,7 +89,7 @@ class MCPServer:
                     await maybe_await
             except Exception:
                 logger.exception("Notifier threw an exception")
-
+            
         def sync_notify(payload: dict):
             # provide a synchronous notifier fallback for sync tools
             if self._notifier is None:
@@ -104,7 +105,6 @@ class MCPServer:
         # detect whether tool_fn expects 'notifier' kwarg via introspection? Simpler: always pass notifier kwargs;
         # python will error for unexpected kwarg in sync functions that don't accept it. To avoid that, attempt call with
         # notifier in kwargs for coroutine/generator; for sync call run in executor without notifier.
-        import inspect
 
         if inspect.isasyncgenfunction(tool_fn):
             # async generator: iterate and treat yields as notifications or interim results.
@@ -117,6 +117,7 @@ class MCPServer:
                 await async_notify(notif)  # notify transport
                 last_result = item
             return last_result
+        
         elif inspect.iscoroutinefunction(tool_fn):
             # async function
             if _accepts_param(tool_fn, "notifier"):
