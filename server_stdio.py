@@ -9,8 +9,8 @@ This server now:
 import sys
 import asyncio
 import json
-from MCP.mcp_core import MCPServer, make_jsonrpc_notification
-import MCP.tools as tools
+from mcp_core import MCPServer, make_jsonrpc_notification
+import tools as tools
 
 async def write_stdout(obj: dict):
     # Write JSON as single line to stdout and flush.

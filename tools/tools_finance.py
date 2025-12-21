@@ -8,28 +8,28 @@ from functools import cache
 import re
 
 
-DATA_DIR = "data"
+DATA_DIR = "data_generation/data"
 
 
 # LAZY LOADERS
-@cache()
+@cache
 def load_clients():
     return pd.read_csv(os.path.join(DATA_DIR, "clients.csv"))
 
-@cache()
+@cache
 def load_transactions():
     return pd.read_csv(os.path.join(DATA_DIR, "transactions.csv"), parse_dates=["timestamp"])
 
-@cache()
+@cache
 def load_risks():
     return pd.read_csv(os.path.join(DATA_DIR, "risk_metrics.csv"))
 
-@cache()
+@cache
 def load_regulations():
     with open(os.path.join(DATA_DIR, "regulations.txt"), "r") as f:
         return f.read().split("\n\n---\n\n")
 
-@cache()
+@cache
 def load_reports():
     with open(os.path.join(DATA_DIR, "reports.txt"), "r") as f:
         return f.read().split("\n\n=====\n\n")

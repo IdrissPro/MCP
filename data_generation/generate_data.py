@@ -149,7 +149,7 @@ def simulate_financial_reports(n=50):
     return reports
 
 
-def main(output_dir="data"):
+def main(output_dir="data_generation/data"):
     """
         Generates all the data
     """

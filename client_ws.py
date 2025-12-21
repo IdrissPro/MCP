@@ -29,8 +29,8 @@ async def main():
         print("initialize ->", r)
         r = await call(ws, "list_tools")
         print("list_tools ->", json.dumps(r, indent=2))
-        r = await call(ws, "call_tool", {"name": "long_running", "arguments": {"count_to": 6, "delay": 0.25}})
-        print("long_running ->", json.dumps(r, indent=2))
+        r = await call(ws, "call_tool", {"name": "detect_fraud_for_client", "arguments": {"client_id": "C100011"}})
+        print("detect_fraud_for_client ->", json.dumps(r, indent=2))
         r = await call(ws, "shutdown")
         print("shutdown ->", r)
 

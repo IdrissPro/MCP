@@ -27,7 +27,7 @@ PORT = 8765
 # -------------------------------------------------------------------------
 # WebSocket handler
 # -------------------------------------------------------------------------
-async def handle_ws(websocket, path, server: MCPServer):
+async def handle_ws(websocket, server: MCPServer):
     """
     Handle a single WebSocket connection.
     Receive JSON-RPC messages, dispatch to MCPServer, and send back responses.
@@ -78,7 +78,7 @@ async def main():
     register_finance_tools(server)
 
     logger.info(f"Starting WebSocket MCP server on ws://{HOST}:{PORT}")
-    async with websockets.serve(lambda ws, path: handle_ws(ws, path, server), HOST, PORT):
+    async with websockets.serve(lambda ws: handle_ws(ws, server), HOST, PORT):
         await asyncio.Future()  # run forever
 
 

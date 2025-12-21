@@ -12,7 +12,7 @@ The goal is to:
 
 from typing import Any, Dict
 from mcp_core import MCPServer
-import tools_finance as tf
+from tools import tools_finance as tf
 
 
 # JSON Schemas for all tools
@@ -20,7 +20,7 @@ import tools_finance as tf
 schema_get_client_profile = {
     "type": "object",
     "properties": {
-        "client_id": {"type": "integer"}
+        "client_id": {"type": "string"}
     },
     "required": ["client_id"]
 }
@@ -28,7 +28,7 @@ schema_get_client_profile = {
 schema_compute_expected_loss = {
     "type": "object",
     "properties": {
-        "client_id": {"type": "integer"}
+        "client_id": {"type": "string"}
     },
     "required": ["client_id"]
 }
@@ -36,7 +36,7 @@ schema_compute_expected_loss = {
 schema_detect_fraud_for_client = {
     "type": "object",
     "properties": {
-        "client_id": {"type": "integer"}
+        "client_id": {"type": "string"}
     },
     "required": ["client_id"]
 }
